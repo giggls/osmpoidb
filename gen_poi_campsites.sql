@@ -167,7 +167,17 @@ SELECT
        OR ((pt.tags ->> 'amenity' = 'kitchen')
       AND (pt.tags ? 'fridge')
       AND (pt.tags ->> 'fridge' != 'no'))), FALSE)) AS fridge,
-  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'picnic_table', FALSE)) AS picnic_table,
+  MIN(
+    CASE
+    WHEN (pt.tags ->> 'leisure' = 'picnic_table') AND pt.tags ->> 'covered' = 'yes' then 'covered'::picnictype
+    WHEN (pt.tags ->> 'amenity' = 'shelter') AND pt.tags ->> 'shelter_type' = 'picnic_shelter' then 'covered'::picnictype
+    WHEN (pt.tags ->> 'leisure' = 'picnic_table') then 'yes'::picnictype
+    WHEN (pt.tags ->> 'tourism' = 'picnic_site') then 'yes'::picnictype
+    WHEN (poly.tags ->> 'picnic_table' = 'covered') then 'covered'::picnictype
+    WHEN (poly.tags ->> 'picnic_table' = 'yes') then 'yes'::picnictype
+    WHEN (poly.tags ->> 'picnic_table' = 'no') then 'no'::picnictype
+    ELSE 'untagged'::picnictype END
+  ) as picnic_table,
   MIN(
     CASE
     WHEN (pt.tags ->> 'amenity' = 'shower') AND pt.tags ->> 'hot_water' = 'yes' then 'hot'::showertype
@@ -253,7 +263,12 @@ SELECT
   FALSE AS kitchen,
   FALSE AS sink,
   FALSE AS fridge,
-  FALSE AS picnic_table,
+  CASE
+    WHEN (tags ->> 'picnic_table' = 'covered') then 'covered'::picnictype
+    WHEN (tags ->> 'picnic_table' = 'yes') then 'yes'::picnictype
+    WHEN (tags ->> 'picnic_table' = 'no') then 'no'::picnictype
+    ELSE 'untagged'::picnictype
+  END as picnic_table,
   CASE
     WHEN (tags ->> 'shower' = 'hot') THEN 'hot'::showertype
     WHEN (tags ->> 'shower' = 'cold') THEN 'cold'::showertype

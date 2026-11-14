@@ -34,16 +34,29 @@ BEGIN
     ) WHERE dirty;
     
     UPDATE osm_poi_shelter AS ps
-    SET picnic_table = EXISTS (
-      SELECT 1
-      FROM osm_poi_all AS pa
-      WHERE (pa.tags ->> 'leisure' = 'picnic_table'
-        OR pa.tags ->> 'tourism' = 'picnic_site')
-        AND ST_DWithin(
-            pa.geom::geography,
-            ST_Centroid(ps.geom)::geography,
-            radius_m
+    SET picnic_table = COALESCE(
+      (
+        SELECT MIN(
+            CASE
+                WHEN (pa.tags ->> 'leisure' = 'picnic_table') AND pa.tags ->> 'covered' = 'yes' then 'covered'::picnictype
+                WHEN (pa.tags ->> 'amenity' = 'shelter') AND pa.tags ->> 'shelter_type' = 'picnic_shelter' then 'covered'::picnictype
+                WHEN (pa.tags ->> 'amenity' = 'shelter') AND pa.tags ->> 'shelter_type' = 'picnic_shelter' then 'covered'::picnictype
+                WHEN (pa.tags ->> 'leisure' = 'picnic_table') then 'yes'::picnictype
+                WHEN (pa.tags ->> 'tourism' = 'picnic_site') then 'yes'::picnictype
+                ELSE 'untagged'::picnictype
+            END
         )
+        FROM osm_poi_all AS pa
+        WHERE ((pa.tags ->> 'leisure' = 'picnic_table')
+          OR (pa.tags ->> 'tourism' = 'picnic_site')
+          OR ((pa.tags ->> 'amenity' = 'shelter') AND (pa.tags ->> 'shelter_type' = 'picnic_shelter')))
+          AND ST_DWithin(
+              pa.geom::geography,
+              ST_Centroid(ps.geom)::geography,
+              radius_m
+          )
+          ),
+         'untagged'::picnictype
     ) WHERE dirty;
     
     UPDATE osm_poi_shelter AS ps

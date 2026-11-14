@@ -64,7 +64,7 @@ FROM   (SELECT Json_build_object('type', 'Feature',
                               || CASE when kitchen = True THEN Json_build_object('kitchen','yes') ELSE '{}' END ::jsonb
                               || CASE when sink = True THEN Json_build_object('sink','yes') ELSE '{}' END ::jsonb
                               || CASE when fridge = True THEN Json_build_object('fridge','yes') ELSE '{}' END ::jsonb
-                              || CASE when picnic_table = True THEN Json_build_object('picnic_table','yes') ELSE '{}' END ::jsonb
+                              || CASE when picnic_table != 'untagged' THEN Json_build_object('picnic_table',picnic_table) ELSE '{}' END ::jsonb
                               || CASE when shower != 'untagged' THEN Json_build_object('shower',shower) ELSE '{}' END ::jsonb
                               || CASE when sport != '{}' THEN Json_build_object('sport',sport) ELSE '{}' END ::jsonb
                               || CASE WHEN sanitary_dump_station = '{grey_water}' then Json_build_object('sanitary_dump_station','grey_water')

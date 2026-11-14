@@ -169,7 +169,7 @@ tables.shelter = osm2pgsql.define_table{
         { column = 'bbq', type = 'bool', create_only=true },
         { column = 'toilets', type = 'bool', create_only=true },
         { column = 'playground', type = 'bool', create_only=true },
-        { column = 'picnic_table', type = 'bool', create_only=true },
+        { column = 'picnic_table', sql_type = 'picnictype', create_only=true },
         { column = 'shower', sql_type = 'showertype', create_only=true },
         { column = 'dirty', type = 'bool' }
     }
