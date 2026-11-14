@@ -164,8 +164,21 @@ tables.shelter = osm2pgsql.define_table{
     	{ column = 'timestamp', sql_type = 'timestamp' },
         { column = 'tags',  type = 'jsonb' },
         { column = 'geom',  type = 'geometry', projection = 'latlong' },
+        { column = 'drinking_water', type = 'bool', create_only=true },
+        { column = 'firepit', type = 'bool', create_only=true },
+        { column = 'bbq', type = 'bool', create_only=true },
+        { column = 'toilets', type = 'bool', create_only=true },
+        { column = 'playground', type = 'bool', create_only=true },
+        { column = 'picnic_table', type = 'bool', create_only=true },
+        { column = 'shower', sql_type = 'showertype', create_only=true },
         { column = 'dirty', type = 'bool' }
     }
+}
+
+tables.todosh = osm2pgsql.define_table{
+    name = 'osm_todo_shelters',
+    ids = { type = 'any', id_column = 'osm_id', type_column = 'osm_type' },
+    columns = {}
 }
 
 -- Debug output: Show definition of tables
@@ -200,6 +213,24 @@ function fill_todo_tables(object)
       })
 end
 
+-- check if object is a shelter suitable for overnight stay
+-- these get their own table
+function is_shelter(tags)
+  if (tags.tourism == 'wilderness_hut') then
+    return true
+  end
+
+  if (tags.amenity == 'shelter') then
+    if contains({'basic_hut','lean_to'},tags.shelter_type) then
+      if (tags.sleeping == nil) or (tags.sleeping ~= 'no') then
+        return true
+      end
+    end
+  end
+
+  return false
+end
+
 -- Called for every node in the input. The `object` argument contains all the
 -- attributes of the node like `id`, `version`, etc. as well as all tags as a
 -- Lua table (`object.tags`).
@@ -220,27 +251,21 @@ function osm2pgsql.process_node(object)
         timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
         geom = object:as_point()
     })
-    
-    if (object.tags.amenity == 'shelter') then
-      if contains({'basic_hut','lean_to'},object.tags.shelter_type) then
-        if (object.tags.sleeping == nil) or (object.tags.sleeping ~= 'no') then
-          tables.shelter:insert({
-            tags = object.tags,
-            timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
-            geom = object:as_point(),
-            dirty = true
-          })
-        end
-      end
-    end
-    
-    if (object.tags.tourism == 'wilderness_hut') then
+   
+    if is_shelter(object.tags) then
       tables.shelter:insert({
         tags = object.tags,
         timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
         geom = object:as_point(),
         dirty = true
       })
+    else
+      if (osm2pgsql.mode == 'append') then
+        tables.todosh:insert({
+          osm_id = object.id,
+          osm_type = object.type
+        })
+      end
     end
 
 end
@@ -270,26 +295,21 @@ function osm2pgsql.process_way(object)
                 geom = object:as_multipolygon()
             })
         end
-        if (object.tags.amenity == 'shelter') then
-          if contains({'basic_hut','lean_to'},object.tags.shelter_type) then
-            if (object.tags.sleeping == nil) or (object.tags.sleeping ~= 'no') then
-              tables.shelter:insert({
-                tags = object.tags,
-                timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
-                geom = object:as_multipolygon(),
-                dirty = true
-              })
-            end
-          end
-        end
     
-        if (object.tags.tourism == 'wilderness_hut') then
+        if is_shelter(object.tags) then
           tables.shelter:insert({
             tags = object.tags,
             timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
             geom = object:as_multipolygon(),
             dirty = true
           })
+        else
+          if (osm2pgsql.mode == 'append') then
+            tables.todosh:insert({
+              osm_id = object.id,
+              osm_type = object.type
+            })
+          end
         end
     else
         if (has_any_of(object.tags, allowed_line_tags)) then
@@ -340,26 +360,20 @@ function osm2pgsql.process_relation(object)
             timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
             geom = object:as_multipolygon()
         })
-        if (object.tags.amenity == 'shelter') then
-          if contains({'basic_hut','lean_to'},object.tags.shelter_type) then
-            if (object.tags.sleeping == nil) or (object.tags.sleeping ~= 'no') then
-              tables.shelter:insert({
-                tags = object.tags,
-                timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
-                geom = object:as_multipolygon(),
-                dirty = true
-              })
-            end
-          end
-        end
-    
-        if (object.tags.tourism == 'wilderness_hut') then
+        if is_shelter(object.tags) then
           tables.shelter:insert({
             tags = object.tags,
             timestamp = os.date('!%Y-%m-%dT%H:%M:%SZ', object.timestamp),
             geom = object:as_multipolygon(),
             dirty = true
           })
+        else
+          if (osm2pgsql.mode == 'append') then
+            tables.todosh:insert({
+              osm_id = object.id,
+              osm_type = object.type
+            })
+          end
         end
     end
 end

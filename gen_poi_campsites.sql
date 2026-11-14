@@ -1,12 +1,3 @@
--- special data types for various osm poi objects
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'showertype') THEN
-        CREATE TYPE showertype AS ENUM ('hot', 'cold', 'yes', 'no', 'untagged');
-    END IF;
-END
-$$;
-
 -- add or unify addr:country tag
 -- make sure country tag is always lowercase
 CREATE OR REPLACE FUNCTION unify_tags (tin jsonb, geom geometry)
@@ -280,7 +271,9 @@ AND (tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
 );
 
 -- geometry index
-CREATE INDEX osm_poi_campsites_geom_new ON osm_poi_campsites_new USING GIST (geom);
+CREATE INDEX osm_poi_campsites_geom_idx_new ON osm_poi_campsites_new USING GIST (geom);
+-- geography index
+CREATE INDEX osm_poi_campsites_geog_idx_new ON osm_poi_campsites_new USING GIST ((geom::geography));
 
 -- index on osm_id (UNIQUE) maybe not needed
 --CREATE UNIQUE INDEX osm_poi_campsites_osm_id ON osm_poi_campsites (id);
@@ -290,9 +283,12 @@ CREATE INDEX osm_poi_campsites_osm_type_new ON osm_poi_campsites_new (osm_type);
 
 GRANT SELECT ON osm_poi_campsites_new TO public;
 
+SET client_min_messages = WARNING;
 DROP TABLE IF EXISTS osm_poi_campsites CASCADE;
+SET client_min_messages = NOTICE;
 ALTER TABLE osm_poi_campsites_new RENAME TO osm_poi_campsites;
-ALTER INDEX osm_poi_campsites_geom_new RENAME TO osm_poi_campsites_geom;
+ALTER INDEX osm_poi_campsites_geom_idx_new RENAME TO osm_poi_campsites_geom_idx;
+ALTER INDEX osm_poi_campsites_geog_idx_new RENAME TO osm_poi_campsites_geog_idx;
 ALTER INDEX osm_poi_campsites_osm_type_new RENAME TO osm_poi_campsites_osm_type;
 
 -- extend osm_poi_camp_siterel with geometry and member tags

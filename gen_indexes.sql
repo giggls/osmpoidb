@@ -26,6 +26,10 @@ CREATE INDEX osm_poi_poly_playground_index ON osm_poi_poly USING GIST (geom) WHE
 CREATE INDEX osm_poi_rels_playground_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'leisure') = 'playground' AND osm_type = 'R';
 CREATE INDEX osm_poi_ways_playground_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'leisure') = 'playground' AND osm_type = 'W';
 
+-- Indexes 4 geography data type (unfortunately needed for ST_DWithin)
+CREATE INDEX osm_poi_point_geography_idx ON osm_poi_point USING GIST ((geom::geography));
+CREATE INDEX osm_poi_poly_geography_idx ON osm_poi_poly USING GIST ((geom::geography));
+CREATE INDEX osm_poi_line_geography_idx ON osm_poi_line USING GIST ((geom::geography));
 
 -- Partial Index for dirty flag on osm_poi_shelter
 CREATE INDEX osm_poi_shelter_geom_dirty_index ON osm_poi_shelter USING gist (geom) WHERE dirty;

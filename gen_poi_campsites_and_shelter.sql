@@ -13,15 +13,15 @@ SELECT
   'shelter',
   FALSE AS telephone,
   FALSE AS post_box,
-  FALSE AS drinking_water,
+  drinking_water AS drinking_water,
   FALSE AS power_supply,
   FALSE AS shop,
   FALSE AS laundry,
   ARRAY[]::text[] AS sanitary_dump_station,
-  FALSE AS firepit,
-  FALSE AS bbq,
-  FALSE AS toilets,
-  FALSE AS playground,
+  firepit AS firepit,
+  bbq AS bbq,
+  toilets AS toilets,
+  playground AS playground,
   FALSE AS swimming_pool,
   FALSE AS golf_course,
   FALSE AS miniature_golf,
@@ -37,15 +37,8 @@ SELECT
   FALSE AS kitchen,
   FALSE AS sink,
   FALSE AS fridge,
-  FALSE AS picnic_table,
-  CASE
-    WHEN (tags ->> 'shower' = 'hot') THEN 'hot'::showertype
-    WHEN (tags ->> 'shower' = 'cold') THEN 'cold'::showertype
-    WHEN (tags ->> 'shower' = 'yes') THEN 'yes'::showertype
-    WHEN (tags ->> 'shower' = 'outdoor') THEN 'yes'::showertype
-    WHEN (tags ->> 'shower' = 'no') THEN 'no'::showertype
-    ELSE 'untagged'::showertype
-  END AS shower,
+  picnic_table AS picnic_table,
+  shower AS shower,
   '{}' AS sport,
   TRUE
 FROM osm_poi_shelter;
@@ -62,4 +55,4 @@ AND EXISTS (
   WHERE ST_Intersects(s.geom, c.geom)
   AND c.osm_type != 'N'
 );
-UPDATE osm_poi_shelter SET dirty=false WHERE dirty;
+-- UPDATE osm_poi_shelter SET dirty=false WHERE dirty;

@@ -16,6 +16,23 @@ WHERE (pa.tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
 AND ST_Intersects(tc.geom,pa.geom)
 ON CONFLICT (osm_id,osm_type) DO NOTHING;
 
+-- mark all shelters with nearby changed objects from
+-- osm_todo_shelter as dirty to trigger an update by the
+-- update-shelters-from-nearby-amenities.sql SQL script
+-- We use 110m here because it does not matter that much if
+-- a site gets updated with the same data as it had before
+UPDATE osm_poi_shelter s
+SET dirty = true
+WHERE EXISTS (
+    SELECT 1
+    FROM osm_todo_shelters t
+    JOIN osm_poi_all a
+      ON a.osm_type = t.osm_type
+     AND a.osm_id   = t.osm_id
+    WHERE ST_DWithin(a.geom::geography, s.geom::geography, 110.0)
+);
+DELETE FROM osm_todo_shelters;
+
 -- processing of non campsite objects is done at this stage,
 -- thus delete them
 DELETE FROM osm_todo_campsites WHERE is_cs=false;
@@ -966,7 +983,6 @@ AND EXISTS (
   WHERE ST_Intersects(s.geom, c.geom)
   AND c.osm_type != 'N'
 );
-UPDATE osm_poi_shelter SET dirty=false WHERE dirty;
 
 COMMIT;
 

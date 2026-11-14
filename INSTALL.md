@@ -41,7 +41,7 @@ adduser --system --group osm
   ```
   cd ${OSM2BASE}
   git clone https://github.com/giggls/osmpoidb
-  sudo -u osm osmpoidb/doimport.sh ${OSM2BASE}/data/planet*.pbf ${OSM2BASE}
+  sudo -u osm osmpoidb/doimport.sh ${OSM2BASE}/data/planet*.pbf ${OSM2BASE}/data
   ```  
 
 * Init replication

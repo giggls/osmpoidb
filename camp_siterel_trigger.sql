@@ -1,5 +1,7 @@
 
+SET client_min_messages = WARNING;
 DROP TRIGGER IF EXISTS delete_camp_siterel_trigger ON osm_poi_camp_siterel;
+SET client_min_messages = NOTICE;
 
 CREATE OR REPLACE FUNCTION del_csr_triggerfunc()
   RETURNS TRIGGER 

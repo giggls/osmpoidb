@@ -1,4 +1,5 @@
 
+SET client_min_messages = WARNING;
 -- the table we write campsite ids to which need to get refreshed
 CREATE TABLE IF NOT EXISTS osm_todo_cs_trigger (osm_type char(1), osm_id bigint);
 
@@ -7,6 +8,7 @@ CREATE TABLE IF NOT EXISTS osm_todo_pg_trigger (osm_type char(1), osm_id bigint)
 
 DROP TRIGGER IF EXISTS delete_point_trigger ON osm_poi_point;
 DROP TRIGGER IF EXISTS delete_poly_trigger ON osm_poi_poly;
+SET client_min_messages = NOTICE;
 
 CREATE OR REPLACE FUNCTION delete_object()
   RETURNS TRIGGER 

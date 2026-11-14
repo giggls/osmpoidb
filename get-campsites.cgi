@@ -32,9 +32,8 @@ dbtable="osm_poi_campsites_and_shelter"
 sql_query="""
 SELECT Jsonb_build_object('type', 'FeatureCollection', 'features',
               coalesce(json_agg(features.feature), '[]'::json))
-FROM   (SELECT CASE WHEN (osm_type != 'N')
-                              THEN Json_build_object('type', 'Feature',
-                              'id', 'https://www.openstreetmap.org/' || CASE WHEN osm_type = 'W' THEN 'way/' ELSE 'relation/' END || osm_id,
+FROM   (SELECT Json_build_object('type', 'Feature',
+                              'id', 'https://www.openstreetmap.org/' || CASE WHEN osm_type = 'N' THEN 'node/' WHEN osm_type = 'W' THEN 'way/' ELSE 'relation/' END || osm_id,
                               'bbox', array[round(ST_XMin(geom)::numeric,7),round(ST_YMin(geom)::numeric,7),
                                             round(ST_XMax(geom)::numeric,7),round(ST_YMax(geom)::numeric,7)],
                               'geometry',St_asgeojson(ST_PointOnSurface(geom)) :: json, 'properties',
@@ -74,13 +73,6 @@ FROM   (SELECT CASE WHEN (osm_type != 'N')
                                       WHEN 'grey_water'=ANY(sanitary_dump_station) and 'chemical_toilet'=ANY(sanitary_dump_station) then Json_build_object('sanitary_dump_station','grey_water_and_chemical_toilet')
                                       ELSE '{}' END ::jsonb
                               )
-                              ELSE Json_build_object('type', 'Feature',
-                              'id', 'https://www.openstreetmap.org/node/' || osm_id,
-                              'geometry',St_asgeojson(ST_PointOnSurface(geom)) :: json, 'properties',
-                              CASE WHEN tags ? 'sport' THEN tags - 'sport' || Json_build_object('sport',array_to_json(string_to_array(tags ->> 'sport',';')))::jsonb ELSE tags::jsonb END
-                              || Json_build_object('category', category) ::jsonb
-                              )
-                              END
         AS    feature
         FROM  %s
         %s
