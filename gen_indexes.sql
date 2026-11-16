@@ -13,11 +13,11 @@ CREATE INDEX osm_poi_line_osm_id_idx ON osm_poi_line USING btree(osm_id);
 CREATE INDEX osm_poi_camp_siterel_member_id_idx ON osm_poi_camp_siterel USING btree(member_id);
 
 -- Indexes 4 campsites
-CREATE INDEX osm_poi_point_campsite_index ON osm_poi_point USING GIST (geom) WHERE (tags ->> 'tourism') = 'camp_site';
-CREATE INDEX osm_poi_poly_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism') = 'camp_site';
+CREATE INDEX osm_poi_point_campsite_index ON osm_poi_point USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'));
+CREATE INDEX osm_poi_poly_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'));
 
-CREATE INDEX osm_poi_rels_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism') = 'camp_site' AND osm_type = 'R';
-CREATE INDEX osm_poi_ways_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism') = 'camp_site' AND osm_type = 'W';
+CREATE INDEX osm_poi_rels_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site')) AND osm_type = 'R';
+CREATE INDEX osm_poi_ways_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site')) AND osm_type = 'W';
 
 -- Indexes 4 playgrounds
 CREATE INDEX osm_poi_point_playground_index ON osm_poi_point USING GIST (geom) WHERE (tags ->> 'leisure') = 'playground';
