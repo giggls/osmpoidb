@@ -1,7 +1,7 @@
 -- Post update stuff for TABLE osm_poi_campsites
 
 -- This will insert all campsites which are affected by other POI updates
--- which are located inside their site area
+-- located inside their site polygon
 INSERT INTO osm_todo_campsites(osm_id,osm_type,is_cs)
 SELECT pa.osm_id,pa.osm_type,true
 FROM osm_poi_all pa,
@@ -13,14 +13,34 @@ ON tc.osm_id=pa.osm_id AND tc.osm_type=pa.osm_type
 WHERE tc.is_cs=false
 ) as tc
 WHERE (pa.tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
+AND pa.osm_type IN ('W','R')
 AND ST_Intersects(tc.geom,pa.geom)
 ON CONFLICT (osm_id,osm_type) DO NOTHING;
 
+-- This will insert sites mapped as node where surronding amenities have been changed.
+-- Nodes part of site relation table are ignored
+INSERT INTO osm_todo_campsites(osm_id,osm_type,is_cs)
+SELECT pt.osm_id,'N',true
+FROM osm_poi_point pt,
+(
+SELECT pa.osm_id,pa.geom
+FROM osm_poi_all pa
+JOIN osm_todo_campsites tc
+ON tc.osm_id=pa.osm_id
+WHERE tc.is_cs=false
+) as tc
+WHERE (pt.tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
+AND ST_DWithin(pt.geom::geography, tc.geom::geography, 100.0)
+AND NOT EXISTS (
+  SELECT 1
+  FROM osm_poi_camp_siterel csr
+  WHERE csr.member_id = pt.osm_id AND csr.member_type = 'N'
+)
+ON CONFLICT (osm_id,osm_type) DO NOTHING;
+
 -- mark all shelters with nearby changed objects from
--- osm_todo_shelter as dirty to trigger an update by the
+-- osm_todo_shelters as dirty to trigger an update by the
 -- update-shelters-from-nearby-amenities.sql SQL script
--- We use 110m here because it does not matter that much if
--- a site gets updated with the same data as it had before
 UPDATE osm_poi_shelter s
 SET dirty = true
 WHERE EXISTS (
@@ -29,7 +49,7 @@ WHERE EXISTS (
     JOIN osm_poi_all a
       ON a.osm_type = t.osm_type
      AND a.osm_id   = t.osm_id
-    WHERE ST_DWithin(a.geom::geography, s.geom::geography, 110.0)
+    WHERE ST_DWithin(a.geom::geography, s.geom::geography, 100.0)
 );
 DELETE FROM osm_todo_shelters;
 

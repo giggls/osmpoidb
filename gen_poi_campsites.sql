@@ -211,6 +211,127 @@ GROUP BY
   poly.tags,
   poly.timestamp
 UNION ALL
+-- now add sites mapped as node adding amenities around them
+-- The "not exists" construction excludes nodes wich are part of a site relation
+-- They are added later on using another UNION thus site relation beats perimeter search
+SELECT
+  pt.osm_id AS osm_id,
+  pt.geom AS geom,
+  unify_tags (pt.tags, pt.geom) AS tags,
+  greatest(max(pa.timestamp),pt.timestamp) as timestamp,
+  pt.osm_type AS osm_type,
+  CASE WHEN pt.tags ->> 'nudism' IN ('yes', 'obligatory', 'customary', 'designated') THEN
+    'nudist'
+  WHEN ((pt.tags ->> 'group_only' = 'yes')
+    OR (pt.tags ->> 'scout' = 'yes')) THEN
+    'group_only'
+  WHEN pt.tags ->> 'backcountry' = 'yes' THEN
+    'backcountry'
+  WHEN ((pt.tags ->> 'tents' = 'yes')
+    AND (pt.tags ->> 'caravans' = 'no')
+    AND (NOT (pt.tags ? 'motorhome') OR (pt.tags ->> 'motorhome' != 'yes'))) THEN
+    'camping'
+  WHEN ((pt.tags ->> 'tents' = 'no')
+    OR ((pt.tags ->> 'tourism' = 'caravan_site')
+      AND NOT (pt.tags ? 'tents'))) THEN
+    'caravan'
+  ELSE
+    'standard'
+  END AS category,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'telephone', FALSE)) AS telephone,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'post_box', FALSE)) AS post_box,
+  Bool_or(COALESCE(((pa.tags ->> 'amenity' = 'drinking_water')
+       OR ((pa.tags ->> 'man_made' = 'water_tap') AND (pa.tags ->> 'drinking_water' = 'yes'))
+       OR (pa.tags ->> 'amenity' = 'water_point')), FALSE)) AS drinking_water,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'power_supply', FALSE)) AS power_supply,
+  -- any shop likely convenience
+  Bool_or(COALESCE(((pa.tags ? 'shop')
+      AND pa.tags ->> 'shop' != 'laundry'), FALSE)) AS shop,
+  Bool_or(COALESCE(((pa.tags ->> 'amenity' = 'washing_machine')
+       OR (pa.tags ->> 'shop' = 'laundry')), FALSE)) AS laundry,
+  CASE WHEN bool_or((pa.tags ->> 'sanitary_dump_station:grey_water'='yes') AND (pa.tags ->> 'amenity'='sanitary_dump_station')) THEN 'grey_water' END as grey_water,
+  CASE WHEN bool_or((pa.tags ->> 'sanitary_dump_station:chemical_toilet'='yes') AND (pa.tags ->> 'amenity'='sanitary_dump_station')) THEN 'chemical_toilet' END as chemical_toilet,
+  bool_or(pa.tags ->> 'amenity'='sanitary_dump_station') as dump_station,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'firepit', FALSE)) AS firepit,
+  Bool_or(COALESCE(((pa.tags ->> 'amenity' = 'bbq')
+       OR ((pa.tags ->> 'leisure' = 'firepit')
+      AND (pa.tags ? 'grate')
+      AND (pa.tags ->> 'grate' = 'yes'))), FALSE)) AS bbq,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'toilets', FALSE))  AS toilets,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'playground', FALSE)) AS playground,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'swimming_pool', FALSE)) AS swimming_pool,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'golf_course', FALSE)) AS golf_course,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'miniature_golf', FALSE)) AS miniature_golf,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'bowling_alley', FALSE)) AS bowling_alley,
+  Bool_or(COALESCE(pa.tags ->> 'leisure' = 'sauna', FALSE)) AS sauna,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'fast_food', FALSE)) AS fast_food,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'restaurant', FALSE)) AS restaurant,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'pub', FALSE)) AS pub,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'bar', FALSE)) AS bar,
+  Bool_or(COALESCE(pa.tags ->> 'building' = 'cabin', FALSE)) AS cabin,
+  Bool_or(COALESCE(pa.tags ->> 'building' = 'static_caravan', FALSE)) AS static_caravan,
+  Bool_or(COALESCE(((pa.tags ->> 'tourism' = 'wilderness_hut')
+       OR ((pa.tags ->> 'amenity' = 'shelter')
+      AND (pa.tags ? 'shelter_type')
+      AND (pa.tags ->> 'shelter_type' IN ('basic_hut', 'lean_to')))), FALSE)) AS shelter,
+  Bool_or(COALESCE(pa.tags ->> 'amenity' = 'kitchen', FALSE)) AS kitchen,
+  Bool_or(COALESCE(((pa.tags ->> 'amenity' = 'sink')
+       OR ((pa.tags ->> 'amenity' = 'kitchen')
+      AND (pa.tags ? 'sink')
+      AND (pa.tags ->> 'sink' != 'no'))), FALSE)) AS sink,
+  Bool_or(COALESCE(((pa.tags ->> 'amenity' = 'fridge')
+       OR ((pa.tags ->> 'amenity' = 'kitchen')
+      AND (pa.tags ? 'fridge')
+      AND (pa.tags ->> 'fridge' != 'no'))), FALSE)) AS fridge,
+  MIN(
+    CASE
+    WHEN (pa.tags ->> 'leisure' = 'picnic_table') AND pa.tags ->> 'covered' = 'yes' then 'covered'::picnictype
+    WHEN (pa.tags ->> 'amenity' = 'shelter') AND pa.tags ->> 'shelter_type' = 'picnic_shelter' then 'covered'::picnictype
+    WHEN (pa.tags ->> 'leisure' = 'picnic_table') then 'yes'::picnictype
+    WHEN (pa.tags ->> 'tourism' = 'picnic_site') then 'yes'::picnictype
+    WHEN (pt.tags ->> 'picnic_table' = 'covered') then 'covered'::picnictype
+    WHEN (pt.tags ->> 'picnic_table' = 'yes') then 'yes'::picnictype
+    WHEN (pt.tags ->> 'picnic_table' = 'no') then 'no'::picnictype
+    ELSE 'untagged'::picnictype END
+  ) as picnic_table,
+  MIN(
+    CASE
+    WHEN (pa.tags ->> 'amenity' = 'shower') AND pa.tags ->> 'hot_water' = 'yes' then 'hot'::showertype
+    WHEN (pa.tags ->> 'amenity' = 'toilets') AND pa.tags ->> 'shower' = 'hot' then 'hot'::showertype
+    WHEN (pa.tags ->> 'amenity' = 'shower') AND pa.tags ->> 'hot_water' = 'no' then 'cold'::showertype
+    WHEN (pa.tags ->> 'amenity' = 'toilets') AND pa.tags ->> 'shower' = 'cold' then 'cold'::showertype
+    WHEN (pa.tags ->> 'amenity' = 'shower') AND NOT ( pa.tags ? 'hot_water') then 'yes'::showertype
+    WHEN (pa.tags ->> 'amenity' = 'toilets') AND pa.tags ->> 'shower' = 'yes' then 'yes'::showertype
+    WHEN (pt.tags ->> 'shower' = 'hot') then 'hot'::showertype
+    WHEN (pt.tags ->> 'shower' = 'cold') then 'cold'::showertype
+    WHEN (pt.tags ->> 'shower' = 'yes') then 'yes'::showertype
+    WHEN (pt.tags ->> 'shower' = 'outdoor') then 'yes'::showertype
+    WHEN (pt.tags ->> 'shower' = 'no') then 'no'::showertype
+    ELSE 'untagged'::showertype END
+  ) as shower,
+  -- This will produce a list of available sport facilities on the premises
+  array_remove(array_agg(DISTINCT CASE WHEN ((pa.tags ? 'sport')
+        AND (pa.osm_id != pt.osm_id)) THEN
+        pa.tags ->> 'sport'
+      END), NULL) AS sport,
+  TRUE as visible
+FROM
+  osm_poi_point AS pt
+  LEFT JOIN osm_poi_all AS pa ON ST_DWithin(pa.geom::geography, pt.geom::geography, 100.0)
+WHERE (pt.tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
+AND NOT EXISTS (
+  SELECT 1
+  FROM osm_poi_camp_siterel csr
+  WHERE csr.member_id = pt.osm_id AND csr.member_type = 'N'
+)
+GROUP BY
+  pt.osm_id,
+  pt.osm_type,
+  pt.geom,
+  pt.tags,
+  pt.timestamp
+UNION ALL
+-- sites mapped as node and part of site relation
 SELECT
   osm_id,
   geom,
@@ -280,9 +401,13 @@ SELECT
   '{}' AS sport,
   TRUE
 FROM
-  osm_poi_point
-WHERE (tags ? 'tourism')
-AND (tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
+  osm_poi_point AS pt
+WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
+AND EXISTS (
+  SELECT 1
+  FROM osm_poi_camp_siterel csr
+  WHERE csr.member_id = pt.osm_id AND csr.member_type = 'N'
+  )
 );
 
 -- geometry index
