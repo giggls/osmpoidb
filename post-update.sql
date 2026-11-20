@@ -152,74 +152,47 @@ SELECT
   ELSE
     'standard'
   END AS category,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'telephone', FALSE)) AS telephone,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'post_box', FALSE)) AS post_box,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'amenity' = 'drinking_water')
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'telephone', FALSE)) AS telephone,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'post_box', FALSE)) AS post_box,
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'drinking_water')
        OR ((pt.tags ->> 'man_made' = 'water_tap') AND (pt.tags ->> 'drinking_water' = 'yes'))
        OR (pt.tags ->> 'amenity' = 'water_point')), FALSE)) AS drinking_water,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'power_supply', FALSE)) AS power_supply,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'power_supply', FALSE)) AS power_supply,
   -- any shop likely convenience
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ? 'shop')
-      AND pt.tags ->> 'shop' != 'laundry'), FALSE)) AS shop,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'amenity' = 'washing_machine')
-       OR (pt.tags ->> 'shop' = 'laundry')), FALSE)) AS laundry,
+  Bool_or(COALESCE(((pt.tags ? 'shop') AND pt.tags ->> 'shop' != 'laundry'), FALSE)) AS shop,
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'washing_machine') OR (pt.tags ->> 'shop' = 'laundry')), FALSE)) AS laundry,
   CASE WHEN bool_or((pt.tags ->> 'sanitary_dump_station:grey_water'='yes') AND (pt.tags ->> 'amenity'='sanitary_dump_station')) THEN 'grey_water' END as grey_water,
   CASE WHEN bool_or((pt.tags ->> 'sanitary_dump_station:chemical_toilet'='yes') AND (pt.tags ->> 'amenity'='sanitary_dump_station')) THEN 'chemical_toilet' END as chemical_toilet,
-  bool_or(pt.tags ->> 'amenity'='sanitary_dump_station') as dump_station,
+  Bool_or(pt.tags ->> 'amenity'='sanitary_dump_station') as dump_station,
   poly.tags ->> 'sanitary_dump_station' = 'yes' as cs_has_dump_station,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'firepit', FALSE)) AS firepit,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'amenity' = 'bbq')
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'firepit', FALSE)) AS firepit,
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'bbq')
        OR ((pt.tags ->> 'leisure' = 'firepit')
       AND (pt.tags ? 'grate')
       AND (pt.tags ->> 'grate' = 'yes'))), FALSE)) AS bbq,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'toilets', FALSE)) AS toilets,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'playground', FALSE)) AS playground,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'swimming_pool', FALSE)) AS swimming_pool,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'golf_course', FALSE)) AS golf_course,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'miniature_golf', FALSE)) AS miniature_golf,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'miniature_golf', FALSE)) AS bowling_alley,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'leisure' = 'sauna', FALSE)) AS sauna,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'fast_food', FALSE)) AS fast_food,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'restaurant', FALSE)) AS restaurant,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'pub', FALSE)) AS pub,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'bar', FALSE)) AS bar,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'building' = 'cabin', FALSE)) AS cabin,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'building' = 'static_caravan', FALSE)) AS static_caravan,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'tourism' = 'wilderness_hut')
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'toilets', FALSE))  AS toilets,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'playground', FALSE)) AS playground,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'swimming_pool', FALSE)) AS swimming_pool,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'golf_course', FALSE)) AS golf_course,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'miniature_golf', FALSE)) AS miniature_golf,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'bowling_alley', FALSE)) AS bowling_alley,
+  Bool_or(COALESCE(pt.tags ->> 'leisure' = 'sauna', FALSE)) AS sauna,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'fast_food', FALSE)) AS fast_food,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'restaurant', FALSE)) AS restaurant,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'pub', FALSE)) AS pub,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'bar', FALSE)) AS bar,
+  Bool_or(COALESCE(pt.tags ->> 'building' = 'cabin', FALSE)) AS cabin,
+  Bool_or(COALESCE(pt.tags ->> 'building' = 'static_caravan', FALSE)) AS static_caravan,
+  Bool_or(COALESCE(((pt.tags ->> 'tourism' = 'wilderness_hut')
        OR ((pt.tags ->> 'amenity' = 'shelter')
-            AND (pt.tags ? 'shelter_type')
-            AND (pt.tags ->> 'shelter_type' IN ('basic_hut', 'lean_to')))), FALSE)) AS shelter,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND pt.tags ->> 'amenity' = 'kitchen', FALSE)) AS kitchen,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'amenity' = 'sink')
+      AND (pt.tags ? 'shelter_type')
+      AND (pt.tags ->> 'shelter_type' IN ('basic_hut', 'lean_to')))), FALSE)) AS shelter,
+  Bool_or(COALESCE(pt.tags ->> 'amenity' = 'kitchen', FALSE)) AS kitchen,
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'sink')
        OR ((pt.tags ->> 'amenity' = 'kitchen')
       AND (pt.tags ? 'sink')
       AND (pt.tags ->> 'sink' != 'no'))), FALSE)) AS sink,
-  Bool_or(COALESCE(_st_intersects (poly.geom, pt.geom)
-      AND ((pt.tags ->> 'amenity' = 'fridge')
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'fridge')
        OR ((pt.tags ->> 'amenity' = 'kitchen')
       AND (pt.tags ? 'fridge')
       AND (pt.tags ->> 'fridge' != 'no'))), FALSE)) AS fridge,
@@ -250,8 +223,7 @@ SELECT
     ELSE 'untagged'::showertype END
   ) as shower,
   -- This will produce a list of available sport facilities on the premises
-  array_remove(array_agg(DISTINCT CASE WHEN (_st_intersects (poly.geom, pt.geom)
-        AND (pt.tags ? 'sport')
+  array_remove(array_agg(DISTINCT CASE WHEN ((pt.tags ? 'sport')
         AND (pt.osm_id != poly.osm_id)) THEN
         pt.tags ->> 'sport'
       END), NULL) AS sport,
@@ -259,7 +231,7 @@ SELECT
 FROM
   osm_todo_campsites tc,
   osm_poi_poly AS poly
-  LEFT JOIN osm_poi_ptpy AS pt ON poly.geom && pt.geom
+  LEFT JOIN osm_poi_ptpy AS pt ON st_intersects(poly.geom, pt.geom)
 WHERE
   poly.osm_id=tc.osm_id AND poly.osm_type=tc.osm_type
 GROUP BY

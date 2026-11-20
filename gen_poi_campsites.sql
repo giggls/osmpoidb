@@ -129,13 +129,11 @@ SELECT
        OR (pt.tags ->> 'amenity' = 'water_point')), FALSE)) AS drinking_water,
   Bool_or(COALESCE(pt.tags ->> 'amenity' = 'power_supply', FALSE)) AS power_supply,
   -- any shop likely convenience
-  Bool_or(COALESCE(((pt.tags ? 'shop')
-      AND pt.tags ->> 'shop' != 'laundry'), FALSE)) AS shop,
-  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'washing_machine')
-       OR (pt.tags ->> 'shop' = 'laundry')), FALSE)) AS laundry,
+  Bool_or(COALESCE(((pt.tags ? 'shop') AND pt.tags ->> 'shop' != 'laundry'), FALSE)) AS shop,
+  Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'washing_machine') OR (pt.tags ->> 'shop' = 'laundry')), FALSE)) AS laundry,
   CASE WHEN bool_or((pt.tags ->> 'sanitary_dump_station:grey_water'='yes') AND (pt.tags ->> 'amenity'='sanitary_dump_station')) THEN 'grey_water' END as grey_water,
   CASE WHEN bool_or((pt.tags ->> 'sanitary_dump_station:chemical_toilet'='yes') AND (pt.tags ->> 'amenity'='sanitary_dump_station')) THEN 'chemical_toilet' END as chemical_toilet,
-  bool_or(pt.tags ->> 'amenity'='sanitary_dump_station') as dump_station,
+  Bool_or(pt.tags ->> 'amenity'='sanitary_dump_station') as dump_station,
   Bool_or(COALESCE(pt.tags ->> 'leisure' = 'firepit', FALSE)) AS firepit,
   Bool_or(COALESCE(((pt.tags ->> 'amenity' = 'bbq')
        OR ((pt.tags ->> 'leisure' = 'firepit')
@@ -268,7 +266,8 @@ SELECT
   Bool_or(COALESCE(pa.tags ->> 'amenity' = 'restaurant', FALSE)) AS restaurant,
   Bool_or(COALESCE(pa.tags ->> 'amenity' = 'pub', FALSE)) AS pub,
   Bool_or(COALESCE(pa.tags ->> 'amenity' = 'bar', FALSE)) AS bar,
-  Bool_or(COALESCE(pa.tags ->> 'building' = 'cabin', FALSE)) AS cabin,
+  -- cabins in perimeter search produce too many false positives thus ignore them
+  false  AS cabin,
   Bool_or(COALESCE(pa.tags ->> 'building' = 'static_caravan', FALSE)) AS static_caravan,
   Bool_or(COALESCE(((pa.tags ->> 'tourism' = 'wilderness_hut')
        OR ((pa.tags ->> 'amenity' = 'shelter')
