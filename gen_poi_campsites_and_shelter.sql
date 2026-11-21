@@ -52,7 +52,19 @@ WHERE dirty
 AND EXISTS (
   SELECT 1
   FROM osm_poi_campsites c
-  WHERE ST_Intersects(s.geom, c.geom)
-  AND c.osm_type != 'N'
+  WHERE c.osm_type != 'N'
+  AND ST_Intersects(s.geom, c.geom)
 );
+
+-- remove shelters located near camp_site or caravan_site nodes
+-- this also needs to be called in post-update.sql
+DELETE from osm_poi_shelter s
+WHERE dirty
+AND EXISTS (
+  SELECT 1
+  FROM osm_poi_campsites c
+  WHERE osm_type = 'N'
+  AND ST_DWithin(c.geom::geography, s.geom::geography, 100.0)
+);
+
 -- UPDATE osm_poi_shelter SET dirty=false WHERE dirty;
