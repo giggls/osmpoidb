@@ -41,7 +41,7 @@ ON CONFLICT (osm_id,osm_type) DO NOTHING;
 -- mark all shelters with nearby changed objects from
 -- osm_todo_shelters as dirty to trigger an update by the
 -- update-shelters-from-nearby-amenities.sql SQL script
-UPDATE osm_poi_shelter s
+UPDATE osm_poi_shelters s
 SET dirty = true
 WHERE EXISTS (
     SELECT 1
@@ -1027,7 +1027,7 @@ FROM
 WHERE pp.osm_id=tp.osm_id AND pp.osm_type=tp.osm_type;
 
 -- remove shelters located inside camp_site or caravan_site polygons
-DELETE from osm_poi_shelter s
+DELETE from osm_poi_shelters s
 WHERE dirty
 AND EXISTS (
   SELECT 1
@@ -1038,7 +1038,7 @@ AND EXISTS (
 
 -- remove shelters located near camp_site or caravan_site nodes
 -- do not do this for shelters which are part of a site relation
-DELETE from osm_poi_shelter s
+DELETE from osm_poi_shelters s
 WHERE dirty
 AND EXISTS (
   SELECT 1

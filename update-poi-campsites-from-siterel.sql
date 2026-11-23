@@ -662,4 +662,4 @@ WHERE
   AND cs.osm_id = sr.member_id;
 
 -- remove shelters referenced in site relation from shelter table
-DELETE FROM osm_poi_shelter ps USING osm_poi_camp_siterel csr where csr.member_id=ps.osm_id;
+DELETE FROM osm_poi_shelters ps USING osm_poi_camp_siterel csr where csr.member_id=ps.osm_id;

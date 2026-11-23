@@ -158,7 +158,7 @@ tables.todopg = osm2pgsql.define_table{
 }
 
 tables.shelter = osm2pgsql.define_table{
-    name = 'osm_poi_shelter',
+    name = 'osm_poi_shelters',
     ids = { type = 'any', id_column = 'osm_id', type_column = 'osm_type' },
     columns = {
     	{ column = 'timestamp', sql_type = 'timestamp' },

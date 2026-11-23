@@ -31,5 +31,5 @@ CREATE INDEX osm_poi_point_geography_idx ON osm_poi_point USING GIST ((geom::geo
 CREATE INDEX osm_poi_poly_geography_idx ON osm_poi_poly USING GIST ((geom::geography));
 CREATE INDEX osm_poi_line_geography_idx ON osm_poi_line USING GIST ((geom::geography));
 
--- Partial Index for dirty flag on osm_poi_shelter
-CREATE INDEX osm_poi_shelter_geom_dirty_index ON osm_poi_shelter USING gist (geom) WHERE dirty;
+-- Partial Index for dirty flag on osm_poi_shelters
+CREATE INDEX osm_poi_shelters_geom_dirty_index ON osm_poi_shelters USING gist (geom) WHERE dirty;

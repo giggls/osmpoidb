@@ -52,14 +52,14 @@ BEGIN
         AND ST_DWithin(geom::geography, (SELECT geom from osm_poi_all WHERE osm_id=OLD.osm_id AND osm_type=OLD.osm_type limit 1)::geography, 100.0);
         
         -- if object is not shelter or wilderness_hut but near one of them mark as dirty
-        UPDATE osm_poi_shelter
+        UPDATE osm_poi_shelters
         SET dirty=true
         FROM (
         SELECT osm_id,osm_type FROM osm_poi_all
         WHERE (((tags ->> 'amenity' = 'shelter') AND tags ->> 'shelter_type' IN ('basic_hut', 'lean_to')) OR (tags ->> 'tourism' = 'wilderness_hut'))
         AND ST_DWithin(geom::geography, (SELECT geom from osm_poi_all WHERE osm_id=659 AND osm_type='N' limit 1)::geography, 100.0)
         ) as subquery
-        WHERE subquery.osm_id = osm_poi_shelter.osm_id AND subquery.osm_type = osm_poi_shelter.osm_type;
+        WHERE subquery.osm_id = osm_poi_shelters.osm_id AND subquery.osm_type = osm_poi_shelters.osm_type;
 
 	RETURN OLD;
 END;

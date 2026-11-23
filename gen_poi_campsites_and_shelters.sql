@@ -1,7 +1,7 @@
 -- Shelter table is currently generated directly from osm2pgsql
 -- as we currently need no poi in poi feature
 
-CREATE VIEW osm_poi_campsites_and_shelter AS
+CREATE VIEW osm_poi_campsites_and_shelters AS
 SELECT * from osm_poi_campsites
 UNION ALL
 SELECT
@@ -41,13 +41,13 @@ SELECT
   shower AS shower,
   '{}' AS sport,
   TRUE
-FROM osm_poi_shelter;
+FROM osm_poi_shelters;
 
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO public;
 
 -- remove shelters located inside camp_site or caravan_site polygons
 -- this also needs to be called in post-update.sql
-DELETE from osm_poi_shelter s
+DELETE from osm_poi_shelters s
 WHERE dirty
 AND EXISTS (
   SELECT 1
@@ -59,7 +59,7 @@ AND EXISTS (
 -- remove shelters located near camp_site or caravan_site nodes
 -- do not do this for shelters which are part of a site relation
 -- this also needs to be called in post-update.sql
-DELETE from osm_poi_shelter s
+DELETE from osm_poi_shelters s
 WHERE dirty
 AND EXISTS (
   SELECT 1

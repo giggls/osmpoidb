@@ -1,7 +1,7 @@
 
 
 
--- Update amenity colums in osm_poi_shelter
+-- Update amenity colums in osm_poi_shelters
 -- when amenities are available within a radius of "radius_m"
 
 DO $$
@@ -19,7 +19,7 @@ BEGIN
             COALESCE(x.bbq,            false) AS bbq,
             COALESCE(x.playground,     false) AS playground,
             COALESCE(x.shower,         'untagged'::showertype) AS shower
-        FROM osm_poi_shelter AS ps
+        FROM osm_poi_shelters AS ps
         CROSS JOIN LATERAL (
             SELECT
                 bool_or(true) FILTER (WHERE t.amenity = 'toilets') AS toilets,
@@ -84,7 +84,7 @@ BEGIN
         ) AS x
         WHERE ps.dirty
     )
-    UPDATE osm_poi_shelter AS ps
+    UPDATE osm_poi_shelters AS ps
     SET toilets        = agg.toilets,
         drinking_water = agg.drinking_water,
         picnic_table   = agg.picnic_table,

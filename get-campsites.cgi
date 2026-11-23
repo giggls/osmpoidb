@@ -27,7 +27,7 @@ import json
 import urllib.parse
 
 dbconnstr="dbname=poi"
-dbtable="osm_poi_campsites_and_shelter"
+dbtable="osm_poi_campsites_and_shelters"
 
 sql_query="""
 SELECT Jsonb_build_object('type', 'FeatureCollection', 'features',

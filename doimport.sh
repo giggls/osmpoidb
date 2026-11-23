@@ -45,6 +45,6 @@ call_sql_file $CODE_DIR gen_poi_playgrounds.sql $DBNAME
 call_sql "ALTER TABLE osm_todo_playgrounds ADD UNIQUE (osm_type,osm_id);" $DBNAME
 call_sql_file $CODE_DIR point-poly-trigger.sql $DBNAME
 call_sql_file $CODE_DIR camp_siterel_trigger.sql $DBNAME
-call_sql_file $CODE_DIR gen_poi_campsites_and_shelter.sql $DBNAME
+call_sql_file $CODE_DIR gen_poi_campsites_and_shelters.sql $DBNAME
 call_sql_file $CODE_DIR update-shelters-from-nearby-amenities.sql $DBNAME
 
