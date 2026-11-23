@@ -1,6 +1,6 @@
 -- update table osm_poi_campsites based on members of site relations
 --
--- (c) 2021 Sven Geggus <sven-osm@geggus-net>
+-- (c) 2021-2026 Sven Geggus <sven-osm@geggus-net>
 --
 -- Changes made here might also need to be added to gen_poi_campsites.sql
 --
@@ -526,6 +526,25 @@ WHERE
   cs.osm_id = sr.member_id
   AND cs.osm_type = sr.member_type;
 
+UPDATE
+  osm_poi_campsites cs
+SET
+  shelter = TRUE
+FROM (
+  SELECT
+    s.member_id,
+    s.member_type
+  FROM
+    osm_poi_camp_siterel_extended s
+    INNER JOIN osm_poi_camp_siterel_extended r ON s.site_id = r.site_id
+      AND s.member_tags ->> 'tourism' = 'camp_site'
+      AND (((r.member_tags ->> 'amenity' = 'shelter')) AND (r.member_tags ->> 'shelter_type' IN ('basic_hut', 'lean_to'))
+          OR (r.member_tags ->> 'tourism' = 'wilderness_hut'))
+      ) sr
+WHERE
+  cs.osm_id = sr.member_id
+  AND cs.osm_type = sr.member_type;
+
 -- picnic_table in site relations
 UPDATE
   osm_poi_campsites cs
@@ -642,3 +661,5 @@ WHERE
   sr.within = TRUE
   AND cs.osm_id = sr.member_id;
 
+-- remove shelters referenced in site relation from shelter table
+DELETE FROM osm_poi_shelter ps USING osm_poi_camp_siterel csr where csr.member_id=ps.osm_id;

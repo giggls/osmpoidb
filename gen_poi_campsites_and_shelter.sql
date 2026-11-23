@@ -57,6 +57,7 @@ AND EXISTS (
 );
 
 -- remove shelters located near camp_site or caravan_site nodes
+-- do not do this for shelters which are part of a site relation
 -- this also needs to be called in post-update.sql
 DELETE from osm_poi_shelter s
 WHERE dirty
@@ -65,6 +66,10 @@ AND EXISTS (
   FROM osm_poi_campsites c
   WHERE osm_type = 'N'
   AND ST_DWithin(c.geom::geography, s.geom::geography, 100.0)
+)
+AND NOT EXISTS (
+  SELECT 1
+  FROM osm_poi_camp_siterel r
+  WHERE r.member_id = s.osm_id
 );
 
--- UPDATE osm_poi_shelter SET dirty=false WHERE dirty;
