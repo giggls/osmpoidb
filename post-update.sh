@@ -7,10 +7,17 @@ set -e
 
 case $# in
 0)
-  DBNAME='poi'
+  DBNAME=${DBNAME:-poi}
   ;;
 1)
   DBNAME=$1
+  ;;
+# this is the mode when called from osm2pgsql-replication update
+# like this: post-update.sh 7355992 2026-11-02 23:01:51+00:00
+# We ignore the parameters then and use the database name
+# from the environment variable set by run-osm2pgsql-replication.sh
+2)
+  DBNAME=${DBNAME:-poi}
   ;;
 *)
   echo "usage: $0 ?dbname?" >&2
