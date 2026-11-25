@@ -51,13 +51,13 @@ adduser --system --group osm
   ```  
 
 * Enable update service
-  If you did not change OSM2BASE to something else than /opt/osm2pgsql just
+  If you do not want to change data directory to something else than /opt/osm2pgsql/data just
   do the following:
 
   ```
   cp poidb-update.* /etc/systemd/system
   ```
-  Otherwise fix paths before copying.
+  Otherwise change data directory in poidb-update.service before copying.
 
   Finaly enable update timer:
 
