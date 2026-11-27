@@ -15,6 +15,7 @@ CREATE INDEX osm_poi_camp_siterel_member_id_idx ON osm_poi_camp_siterel USING bt
 -- Indexes 4 campsites
 CREATE INDEX osm_poi_point_campsite_index ON osm_poi_point USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'));
 CREATE INDEX osm_poi_poly_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'));
+CREATE INDEX osm_poi_point_campsite_geography__index ON osm_poi_point USING GIST ((geom::geography)) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site'));
 
 CREATE INDEX osm_poi_rels_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site')) AND osm_type = 'R';
 CREATE INDEX osm_poi_ways_campsite_index ON osm_poi_poly USING GIST (geom) WHERE (tags ->> 'tourism' IN ('camp_site', 'caravan_site')) AND osm_type = 'W';
@@ -30,6 +31,7 @@ CREATE INDEX osm_poi_ways_playground_index ON osm_poi_poly USING GIST (geom) WHE
 CREATE INDEX osm_poi_point_geography_idx ON osm_poi_point USING GIST ((geom::geography));
 CREATE INDEX osm_poi_poly_geography_idx ON osm_poi_poly USING GIST ((geom::geography));
 CREATE INDEX osm_poi_line_geography_idx ON osm_poi_line USING GIST ((geom::geography));
+CREATE INDEX osm_poi_shelters_geography_idx ON osm_poi_shelters USING GIST ((geom::geography));
 
 -- Partial Index for dirty flag on osm_poi_shelters
 CREATE INDEX osm_poi_shelters_geom_dirty_index ON osm_poi_shelters USING gist (geom) WHERE dirty;

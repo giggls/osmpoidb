@@ -20,37 +20,51 @@ ON CONFLICT (osm_id,osm_type) DO NOTHING;
 -- This will insert sites mapped as node where surronding amenities have been changed.
 -- Nodes part of site relation table are ignored
 INSERT INTO osm_todo_campsites(osm_id,osm_type,is_cs)
-SELECT pt.osm_id,'N',true
-FROM osm_poi_point pt,
-(
-SELECT pa.osm_id,pa.geom
-FROM osm_poi_all pa
-JOIN osm_todo_campsites tc
-ON tc.osm_id=pa.osm_id
-WHERE tc.is_cs=false
-) as tc
-WHERE (pt.tags ->> 'tourism' IN ('camp_site', 'caravan_site'))
-AND ST_DWithin(pt.geom::geography, tc.geom::geography, 100.0)
-AND NOT EXISTS (
+WITH todo AS MATERIALIZED (
+  SELECT pa.geom::geography AS geog
+  FROM osm_todo_campsites tc
+  JOIN osm_poi_all pa
+    ON pa.osm_type = tc.osm_type
+   AND pa.osm_id   = tc.osm_id
+  WHERE NOT tc.is_cs
+    AND NOT (pa.tags ? 'highway')        -- excludes roads etc. early
+)
+SELECT DISTINCT pt.osm_id,'N',true
+FROM todo t
+JOIN osm_poi_point pt
+  ON pt.tags ->> 'tourism' IN ('camp_site', 'caravan_site')
+ AND ST_DWithin(pt.geom::geography, t.geog, 100.0)
+WHERE NOT EXISTS (
   SELECT 1
   FROM osm_poi_camp_siterel csr
-  WHERE csr.member_id = pt.osm_id AND csr.member_type = 'N'
+  WHERE csr.member_id   = pt.osm_id
+    AND csr.member_type = 'N'
 )
 ON CONFLICT (osm_id,osm_type) DO NOTHING;
 
 -- mark all shelters with nearby changed objects from
 -- osm_todo_shelters as dirty to trigger an update by the
 -- update-shelters-from-nearby-amenities.sql SQL script
-UPDATE osm_poi_shelters s
-SET dirty = true
-WHERE EXISTS (
-    SELECT 1
+WITH todo_geom AS MATERIALIZED (
+    SELECT DISTINCT a.geom::geography AS g
     FROM osm_todo_shelters t
     JOIN osm_poi_all a
       ON a.osm_type = t.osm_type
      AND a.osm_id   = t.osm_id
-    WHERE ST_DWithin(a.geom::geography, s.geom::geography, 100.0)
-);
+    WHERE NOT (a.tags ? 'highway')   -- excludes all highway objects
+),
+hit AS (
+    SELECT DISTINCT s.ctid AS sctid
+    FROM todo_geom c
+    JOIN osm_poi_shelters s
+      ON ST_DWithin(c.g, s.geom::geography, 100.0)
+)
+UPDATE osm_poi_shelters s
+SET    dirty = true
+FROM   hit
+WHERE  s.ctid = hit.sctid
+  AND  s.dirty IS DISTINCT FROM true;    -- skips rows that are already dirty
+
 DELETE FROM osm_todo_shelters;
 
 -- processing of non campsite objects is done at this stage,

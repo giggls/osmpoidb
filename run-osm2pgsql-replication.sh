@@ -3,7 +3,6 @@
 case $# in
 0)
   DATA_DIR=/opt/osm2pgsql/data
-  DBNAME=${DBNAME:-poi}
   ;;
 1)
   DATA_DIR=$1
@@ -15,7 +14,7 @@ case $# in
 esac
 
 CODE_DIR=$(dirname $(realpath "$0"))
-export DBNAME
+export DBNAME=${DBNAME:-poi}
 set -e
 
 cd $CODE_DIR
