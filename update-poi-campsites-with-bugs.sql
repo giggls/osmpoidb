@@ -1,6 +1,6 @@
 -- update osm_poi_campsites with obvious bugs to display them on Open Camping Map
 --
--- (c) 2022-2024 Sven Geggus <sven-osm@geggus-net>
+-- (c) 2022-2026 Sven Geggus <sven-osm@geggus-net>
 --
 -- tourism=camp_site objects inside tourism=camp_site objects
 -- are obviously bugs, so both types need to be marked.
@@ -26,9 +26,10 @@ FROM (
     osm_poi_campsites o,
     osm_poi_campsites i
   WHERE
-    st_contains (o.geom, i.geom)
+    o.osm_type IN ('W','R')
     AND o.osm_id != i.osm_id
     AND (i.tags ->> 'tourism' != 'caravan_site')
+    AND st_contains (o.geom, i.geom)
   GROUP BY
     o.osm_id,
     o.osm_type) si
@@ -55,8 +56,9 @@ FROM (
     osm_poi_campsites o,
     osm_poi_campsites i
   WHERE
-    st_contains (o.geom, i.geom)
+    o.osm_type IN ('W','R')
     AND o.osm_id != i.osm_id
+    AND st_contains (o.geom, i.geom)
   GROUP BY
     i.osm_id,
     i.osm_type) sc
